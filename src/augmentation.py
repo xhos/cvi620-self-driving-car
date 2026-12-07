@@ -14,13 +14,14 @@ def zoom(image, max_zoom=1.3):
     return cv2.resize(crop, (w, h))
 
 
-def pan(image, max_shift=0.1):
-    #Random translation (up to 10% of width / height by default).
+def pan(image, steering_angle, max_shift=0.1, max_shift_x=0.2, angle_per_pixel=0.004):
+    #Random translation (up to 20% of width / 10% of height by default).
     h, w = image.shape[:2]
-    tx = np.random.uniform(-max_shift, max_shift) * w
+    tx = np.random.uniform(-max_shift_x, max_shift_x) * w
     ty = np.random.uniform(-max_shift, max_shift) * h
     M = np.float32([[1, 0, tx], [0, 1, ty]])
-    return cv2.warpAffine(image, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
+    image = cv2.warpAffine(image, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
+    return image, steering_angle + tx * angle_per_pixel
 
 
 def rotate(image, max_angle=8):
@@ -48,7 +49,7 @@ def random_augment(image, steering_angle, p=0.5):
     if np.random.rand() < p:
         image = zoom(image)
     if np.random.rand() < p:
-        image = pan(image)
+        image, steering_angle = pan(image, steering_angle)
     if np.random.rand() < p:
         image = rotate(image)
     if np.random.rand() < p:
@@ -66,7 +67,7 @@ if __name__ == '__main__':
     img = cv2.cvtColor(cv2.imread(sys.argv[1]), cv2.COLOR_BGR2RGB)
     fig, axs = plt.subplots(2, 3, figsize=(12, 6))
     titles = ['Original', 'Zoom', 'Pan', 'Rotate', 'Brightness', 'Flip']
-    outs = [img, zoom(img), pan(img), rotate(img),
+    outs = [img, zoom(img), pan(img, 0.0)[0], rotate(img),
             change_brightness(img), flip(img, 0.0)[0]]
     for ax, t, o in zip(axs.ravel(), titles, outs):
         ax.imshow(o)
